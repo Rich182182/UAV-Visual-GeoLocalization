@@ -6,6 +6,8 @@ Evaluated on the held-out **UAV-VisLoc** test sequence (Scene `06`, `344` aerial
 
 **Pre-Trained Checkpoints:** [GitHub Release v1.0.0 (`uav_multitask_best.pth`)](https://github.com/Rich182182/UAV-Visual-GeoLocalization/releases/tag/v1.0.0)
 
+**Live Interactive Demo:** [Hugging Face Spaces - `Rich182/UAV_Visual_Geo-Localization`](https://huggingface.co/spaces/Rich182/UAV_Visual_Geo-Localization) 
+
 ---
 
 ## Qualitative Localization Results
