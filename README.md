@@ -2,7 +2,7 @@
 
 Two-stage cross-view visual geo-localization pipeline that estimates the geographic coordinates `(lat, lon)` of an unmanned aerial vehicle (UAV) frame against a geo-referenced satellite map **without GPS**, combining a fine-tuned multi-task **DINOv2 ViT-B/14** global retriever with rotation-aware **SuperPoint + LightGlue** keypoint matching and **USAC_MAGSAC** homography estimation.
 
-Evaluated on the held-out **UAV-VisLoc** test sequence (Scene `06`, `344` aerial frames), the system narrows down full-map search to Top-5 candidate regions at **66.28% recall** and achieves **1.38–3.37 m** localization accuracy on structured terrain.
+Evaluated on the held-out **UAV-VisLoc** test sequence (Scene `06`, `344` aerial frames), the system narrows down full-map search to Top-5 candidate regions at **59.01% recall** and achieves **1.41–2.93 m** localization accuracy on structured terrain.
 
 **Pre-Trained Checkpoints:** [GitHub Release v1.0.0 (`uav_multitask_best.pth`)](https://github.com/Rich182182/UAV-Visual-GeoLocalization/releases/tag/v1.0.0)
 
@@ -13,25 +13,24 @@ Evaluated on the held-out **UAV-VisLoc** test sequence (Scene `06`, `344` aerial
 > **Panel Layout:** **Left** = Query UAV Frame (aligned to best tested yaw) | **Center** = Retrieved Top-5 Satellite Tile with **Green** LightGlue Inlier Correspondences | **Right** = Ground Truth Satellite Tile
 
 ### 1. Structured Terrain — Road & Building Intersections (`06_0301.JPG`)
-**1.38 m Error** | **567 LightGlue Matches** | `0°` Yaw | Top-5 Hit
+**1.41 m Error** | **559 LightGlue Matches** | `0°` Yaw | Top-5 Hit
 
 ![Structured Terrain Localization](assets/best_match.png)
 
-*Dense structural keypoints along roads, intersections, and building footprints lock the projective homography to within **1.38 meters** of ground truth.*
+*Dense structural keypoints along roads, intersections, and building footprints lock the projective homography to within **1.41 meters** of ground truth.*
 
-### 2. Failure Mode — Homogeneous Forest Canopy (`06_0005.JPG`)
-**2529.58 m Error** | **64 Spurious Matches** | `0°` Yaw | False Canopy Lock
+### 2. Failure Mode — Perceptual Aliasing Across Similar Settlements (`06_0310.JPG`)
+**4475.28 m Error** | **49 Spurious Matches** | `0°` Yaw | Outside Top-5
 
-![Homogeneous Forest Failure Mode](assets/failure_case.png)
+![Perceptual Aliasing Failure Mode](assets/failure_case.png)
 
-*On repetitive, featureless forest canopy, even when the ground-truth region enters the Top-5 retrieved candidates, `SuperPoint + LightGlue` can latch onto a visually ambiguous neighboring forest tile (`64` false correspondences), projecting the estimated position `2.53 km` away.*
+*When global retrieval misses the true region (`Not in Top-5`) and surfaces a visually similar rural settlement `4.48 km` away, `SuperPoint + LightGlue` aligns `49` structural keypoints onto analogous road and building geometry, producing a false coordinate lock.*
 
 ---
 
 ## Executive Summary & Key Engineering Findings
 
-- **Coarse-to-Fine Localization Performance:** Across all `344` test frames in Scene `06`, global embedding retrieval achieves **28.49% Top-1** and **66.28% Top-5** accuracy, with a **346.04 m Median Haversine Error** (`471.55 m` Mean MHE, `1333.72 m` P90). Whenever the true tile is retrieved in Top-5 over structured terrain, local geometric refinement reduces positioning error to **1.38–3.37 m**.
-- **Multi-Task Orientation Supervision (`+15%` Gain):** Jointly supervising `DINOv2 ViT-B/14` to output a 256-d L2-normalized embedding (`TripletMarginLoss`) alongside continuous cyclic camera yaw $(\sin\kappa, \cos\kappa)$ (`MSELoss`) forced the backbone to learn rotation-aware spatial representations—outperforming a single-head embedding baseline by **~15%**, while avoiding the compounding errors observed when training two separate retrieval and rotation models.
+- **Coarse-to-Fine Localization Performance:** Across all `344` test frames in Scene `06`, global embedding retrieval achieves **24.71% Top-1** and **59.01% Top-5** accuracy, with a **364.67 m Median Haversine Error** (`725.61 m` Mean MHE, `1329.33 m` P90). Whenever the true tile is retrieved in Top-5 over structured terrain, local geometric refinement reduces positioning error to **1.41–2.93 m**.- **Multi-Task Orientation Supervision (`+15%` Gain):** Jointly supervising `DINOv2 ViT-B/14` to output a 256-d L2-normalized embedding (`TripletMarginLoss`) alongside continuous cyclic camera yaw $(\sin\kappa, \cos\kappa)$ (`MSELoss`) forced the backbone to learn rotation-aware spatial representations—outperforming a single-head embedding baseline by **~15%**, while avoiding the compounding errors observed when training two separate retrieval and rotation models.
 - **UAV-Centered Positive Cropping & Spatial Semi-Hard Mining:** Cropping `2048×2048` positive satellite tiles centered directly on each frame's ground-truth GPS coordinates (rather than snapping to a static grid) kept key landmarks centered during training. Pairing each positive with a radially displaced negative (`2048–6144 px` offset within the same map) outperformed in-batch `InfoNCE` loss under a `batch_size=32` GPU VRAM constraint, while stitching Scene `09` from four sub-maps recovered **700+ additional training triplets**.
 - **8-Direction `SuperPoint + LightGlue` vs. `LoFTR` (`+20–25%` Gain):** Dense `LoFTR` lacked rotational invariance and was computationally restricted to 4 cardinal checks (`90°` step). Replacing it with `SuperPoint + LightGlue` enabled fast **8-orientation matching (`45°` step)** across all Top-5 candidates, boosting localization accuracy by **20–25%**.
 - **Sliding-Window Overlap Trade-off (`stride=512`):** Slicing `satellite06.tif` into `2048×2048` candidate tiles with `stride=512` increased Top-1/Top-5 retrieval recall by **+10–15%** by preventing true coordinates from being clipped at tile borders. Further reducing stride yielded negligible Top-1 gains (`+1–3%`) while degrading Top-5 recall (`-5–20%`) due to near-duplicate tiles saturating the top candidates.
@@ -126,7 +125,7 @@ UAV-Visual-GeoLocalization/
 │   ├── train.py               # Dataset download, semi-hard triplet mining & training loop
 │   └── evaluate.py            # Overlapping tiling, embedding index, 8-angle SuperPoint+LightGlue & MHE metrics
 ├── notebooks/
-│   └── uav_visloc_demo.ipynb  # End-to-end Google Colab & local inference walkthrough
+│   └── cross_view_uav_localization.ipynb  # End-to-end Google Colab & local inference walkthrough
 ├── assets/
 ├── requirements.txt           # Project dependencies
 └── .gitignore                 # Excludes datasets, satellite .tif imagery, and .pth checkpoints
