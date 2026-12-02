@@ -68,27 +68,27 @@ All experiments were trained on `UAV-VisLoc` scenes `01–11` (excluding `06`, w
 
 | Metric | Value | Operational Interpretation |
 | :--- | :---: | :--- |
-| **Top-1 Retrieval Accuracy** | **28.49%** | Exact ground-truth coordinate falls inside the #1 ranked satellite tile |
-| **Top-5 Retrieval Accuracy** | **66.28%** | True region is captured within the Top-5 candidates passed to Stage 2 |
-| **Median Haversine Error (MHE)** | **346.04 m** | Median geodesic error across the full test sequence |
-| **Mean Haversine Error (MHE)** | **471.55 m** | Skewed by multi-kilometer outliers on textureless forest sections |
-| **P90 Haversine Error** | **1333.72 m** | 90th percentile error bound across all 344 test queries |
-| **Structured-Terrain Precision** | **1.38–3.37 m** | Sub-4-meter accuracy when `132–575` LightGlue inliers are established |
+| **Top-1 Retrieval Accuracy** | **24.71%** | Exact ground-truth coordinate falls inside the #1 ranked satellite tile |
+| **Top-5 Retrieval Accuracy** | **59.01%** | True region is captured within the Top-5 candidates passed to Stage 2 |
+| **Median Haversine Error (MHE)** | **364.67 m** | Median geodesic error across the full test sequence |
+| **Mean Haversine Error (MHE)** | **725.61 m** | Skewed by a single degenerate homography outlier (`69.47 km`) on featureless canopy |
+| **P90 Haversine Error** | **1329.33 m** | 90th percentile error bound across all 344 test queries |
+| **Structured-Terrain Precision** | **1.41–2.93 m** | Sub-3-meter accuracy when `50–559` LightGlue inliers are established |
 
 ### 2. Frame-Level Breakdown (Best vs. Failure Regimes)
 
 | Regime | Frame | Ground Truth `(Lat, Lon)` | Predicted `(Lat, Lon)` | LightGlue Matches | Error (m) | Diagnostic Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Best #1** | `06_0301.JPG` | `32.367881, 109.642968` | `32.367870, 109.642975` | `567` | **1.38 m** | Dense road & building network (`0°` yaw) |
-| **Best #2** | `06_0332.JPG` | `32.358296, 109.644458` | `32.358310, 109.644439` | `325` | **2.36 m** | `180°` UAV rotation; recovered from **Top-5** retrieval |
-| **Best #3** | `06_0060.JPG` | `32.364787, 109.638740` | `32.364770, 109.638764` | `132` | **2.93 m** | Distinct field/forest boundary geometry |
-| **Best #4** | `06_0029.JPG` | `32.359820, 109.642189` | `32.359849, 109.642193` | `236` | **3.23 m** | Rural road intersection alignment |
-| **Best #5** | `06_0198.JPG` | `32.359837, 109.649225` | `32.359836, 109.649189` | `575` | **3.37 m** | High-density structural keypoint lock |
-| **Worst #5** | `06_0079.JPG` | `32.354909, 109.642098` | `32.370355, 109.650510` | `48` | **1890.52 m** | Uniform forest; missed by Top-5 retrieval |
-| **Worst #4** | `06_0001.JPG` | `32.351541, 109.646761` | `32.369371, 109.648851` | `54` | **1992.37 m** | Featureless terrain; false global candidate |
-| **Worst #3** | `06_0100.JPG` | `32.351277, 109.655699` | `32.368791, 109.640662` | `42` | **2405.76 m** | Repetitive vegetation texture mismatch |
-| **Worst #2** | `06_0005.JPG` | `32.349461, 109.647460` | `32.372168, 109.649088` | `64` | **2529.58 m** | True tile in Top-5, but wrong canopy tile won match count |
-| **Worst #1** | `06_0097.JPG` | `32.339193, 109.661406` | `32.359228, 109.643048` | `24` | **2817.21 m** | Dense canopy; global retrieval outside Top-5 |
+| **Best #1** | `06_0301.JPG` | `32.367881, 109.642968` | `32.367870, 109.642975` | `559` | **1.41 m** | Dense road & building network (`0°` yaw; recovered from Top-5) |
+| **Best #2** | `06_0048.JPG` | `32.369692, 109.638820` | `32.369708, 109.638821` | `87` | **1.78 m** | Top-1 retrieval hit with clean structural alignment (`0°` yaw) |
+| **Best #3** | `06_0332.JPG` | `32.358296, 109.644458` | `32.358315, 109.644449` | `50` | **2.30 m** | `180°` UAV rotation; recovered from Top-5 retrieval |
+| **Best #4** | `06_0029.JPG` | `32.359820, 109.642189` | `32.359845, 109.642183` | `193` | **2.85 m** | Top-1 hit on rural road & field geometry (`0°` yaw) |
+| **Best #5** | `06_0060.JPG` | `32.364787, 109.638740` | `32.364770, 109.638764` | `132` | **2.93 m** | `180°` UAV rotation; Top-1 retrieval hit along road corridor |
+| **Worst #5** | `06_0099.JPG` | `32.350750, 109.655837` | `32.362134, 109.637592` | `30` | **2130.56 m** | Missed by Top-5 retrieval; false match on similar terrain |
+| **Worst #4** | `06_0017.JPG` | `32.353580, 109.644298` | `32.373875, 109.649463` | `30` | **2308.21 m** | Homogeneous forest/water shoreline outside Top-5 |
+| **Worst #3** | `06_0100.JPG` | `32.351277, 109.655699` | `32.368791, 109.640662` | `42` | **2405.76 m** | Repetitive vegetation texture mismatch (`42` false matches) |
+| **Worst #2** | `06_0310.JPG` | `32.369732, 109.640562` | `32.407030, 109.658470` | `49` | **4475.28 m** | False global candidate with ambiguous settlement layout |
+| **Worst #1** | `06_0097.JPG` | `32.339193, 109.661406` | `31.958042, 109.076694` | `30` | **69472.93 m** | Missed by Top-5 + degenerate homography extrapolation |
 
 ---
 
